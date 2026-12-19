@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="旅貯金">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-qi58DP1X9PO8sowjDTIImH4yd8b726or1+ltkIT80Og='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src https://docs.google.com; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-bluxyIe/LozGRPdDk2hzqrXqwdNZ7ouIRVoFDtN+3wk='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src https://docs.google.com; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
   <link rel="apple-touch-icon" href="icon.png?v=2">
   <link rel="icon" href="icon.png?v=2">
   <link rel="manifest" href="manifest.webmanifest">
@@ -438,7 +438,7 @@
   </div>
 
   <script>
-    const APP_SHELL_VERSION = 53;
+    const APP_SHELL_VERSION = 54;
     // GitHub Pages上のホーム画面アプリとして開いた場合は、google.script.runの代わりにJSON APIを呼ぶ。
     // Google版（HtmlService）では本物のgoogle.script.runがあるため、この切替は使われない。
     const IS_STANDALONE_SITE = !(window.google && window.google.script && window.google.script.run);
@@ -576,6 +576,12 @@
     const deferredPanels = new Map();
     const submittedCardEdits = new Map();
     let pressedTarget = null;
+    function pendingTransferAuth(row) {
+      if (!row.date || row.date < '2026-12-19' || row.confirmed) return false;
+      return [row.description,row.product,row.store].some(value =>
+        /振込.*(?:メールトークン|認証コード|ワンタイムパスワード)/.test(String(value || '')));
+    }
+
     const budgetPanel = (() => {
       const names = ['食費','交際費','自己投資'];
       const labels = ['月の支出上限', ...names, '月の貯金ペース','日々の予算／日'];
@@ -675,7 +681,7 @@
             const batch=await requestSavingsData('getSavingsMailPage',page);
             if(id!==sequence)return;
             for(const r of batch.rows){
-              if(r.cancelled || r.cashflow!=='支出' || !r.date?.startsWith(month+'-') || r.date>date || (r.key && seen.has(r.key)))continue;
+              if(pendingTransferAuth(r) || r.cancelled || r.cashflow!=='支出' || !r.date?.startsWith(month+'-') || r.date>date || (r.key && seen.has(r.key)))continue;
               if(r.key)seen.add(r.key);
               const item=r.item||r.suggestedItem;
               const category=item==='固定費'?r.fixedCategory:item;
@@ -1148,6 +1154,7 @@
       const todayDay = Date.parse(todayKey + 'T00:00:00Z');
       const before = (review.transactions || []).length;
       review.transactions = (review.transactions || []).filter(row => {
+        if (pendingTransferAuth(row)) return false;
         const rowDay = /^\d{4}-\d{2}-\d{2}$/.test(String(row.date || '')) ? Date.parse(row.date + 'T00:00:00Z') : NaN;
         if (!Number.isFinite(rowDay) || rowDay > todayDay || rowDay < todayDay - 13 * 86400000) return false;
         const failedNotice = /(?:取引|振込|振り込み|振替)(?:が|の)?(?:不成立|失敗|不能)/;
@@ -1368,6 +1375,7 @@
       const detail = row.product || row.description || '';
       return `<article class="mail-card" data-mail-index="${index}">
         <div class="mail-card-head"><div><h3>${escapeHtml(row.store)}</h3><p>${prettyDate(row.date)} ${escapeHtml(row.time)}</p></div><b>${row.needsAmount ? '金額未入力' : (row.cashflow === '収入' ? '+' : '−') + yen(row.amount) + '円'}</b></div>
+        ${pendingTransferAuth(row) ? '<p class="mail-meta">振込認証通知・集計対象外。本人間の振替は確定せず、実際に支払った分だけ確定してください。</p>' : ''}
         ${detail ? `<p class="mail-meta">${escapeHtml(detail)}</p>` : ''}
         <div class="mail-badges">${row.suggestedItem ? `<span class="mail-badge">自動：${escapeHtml(itemDisplayName(row.suggestedItem))}</span>` : ''}${row.reason ? `<span class="mail-badge">${escapeHtml(row.reason)}</span>` : ''}${row.confirmed ? '<span class="mail-badge ok">確認済み</span>' : ''}${row.fixedStatus ? `<span class="mail-badge">${escapeHtml(row.fixedStatus)}</span>` : ''}</div>
         <span class="field-label">金額</span><div class="amount-wrap"><input data-role="mail-amount" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="16" autocomplete="off" enterkeyhint="done" placeholder="金額を入力" value="${row.amount > 0 ? escapeHtml(String(row.amount)) : ''}"></div>
