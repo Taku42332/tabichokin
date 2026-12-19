@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="旅貯金">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-AV6WlmbW+/nbr+EvovZ+Pn01OiYkqsibsp7c9Qe+Re4='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src https://docs.google.com; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-qi58DP1X9PO8sowjDTIImH4yd8b726or1+ltkIT80Og='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src https://docs.google.com; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
   <link rel="apple-touch-icon" href="icon.png?v=2">
   <link rel="icon" href="icon.png?v=2">
   <link rel="manifest" href="manifest.webmanifest">
@@ -272,6 +272,23 @@
     .skeleton div { width:46px; height:46px; border-radius:50%; border:4px solid rgba(18,60,45,.13); border-top-color:var(--forest); animation:spin .8s linear infinite; }
     @media (min-width:700px) { .app { padding-top:32px; } .fab { bottom:26px; } }
     @media (prefers-reduced-motion:reduce) { *,*::before,*::after { animation:none!important; transition:none!important; } }
+    #bp{font-size:14px;line-height:1.6;font-variant-numeric:tabular-nums}
+    #bp p{font-size:12px;color:#52685f;margin:6px 0 10px}
+    #bp .bpRow{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;flex-wrap:wrap}
+    #bpTotal strong{display:block;font-size:29px;line-height:1.4}
+    #bpBars{margin:16px 0 10px}
+    #bp progress{display:block;width:100%;height:7px;appearance:none;border:none;border-radius:8px;overflow:hidden;background:#e5eee6;margin:5px 0 12px}
+    #bp progress::-webkit-progress-bar{background:#e5eee6}
+    #bp progress::-webkit-progress-value{background:var(--bar)}
+    #bp progress::-moz-progress-bar{background:var(--bar)}
+    #bp .over,#bpWarn{color:#ad3723;font-weight:700}
+    #bpWarn:not(:empty){padding:10px;border-radius:12px;background:#ffede4;margin:10px 0}
+    .bpTrial{padding:14px;background:#e9f2e9;border-radius:16px;margin:16px 0}
+    #bp input,#bp select{min-width:0;width:46%;padding:10px 8px;border-radius:10px;border:1px solid #b6cbbd;background:white;color:var(--ink)}
+    #bpPrice{flex:1}
+    #bpResult{margin-top:10px}
+    #bp summary{font-weight:700;color:var(--leaf);cursor:pointer}
+    #bpSave{margin-top:12px;background:var(--forest);color:white;width:100%;padding:12px;border-radius:12px}
   </style>
 </head>
 <body>
@@ -310,6 +327,34 @@
       <p class="daily" id="daily">生活費・固定費・旅行費をすべて含めて計算しています。</p>
       <p class="pace-status" id="paceStatus">予算を計算中</p>
       <div class="payment"><span>今月、予定外に追加で使える金額</span><strong id="payment">月末までの合計</strong><b id="estimate">—</b></div>
+    </section>
+
+    <div class="section-title"><h2>今月の家計</h2><span id="bpDate"></span></div>
+    <section id="bp" class="next-card" aria-label="生活費の予算">
+      <div id="bpTotal">日別の支出を確認中…</div>
+      <div id="bpBars"></div>
+      <p id="bpSource"></p>
+      <div id="bpWarn" role="status"></div>
+      <div class="bpTrial">
+        <strong>買う前に試算</strong>
+        <div class="bpRow">
+          <select id="bpKind" aria-label="購入品の分類"><option>食費</option><option>交際費</option><option>自己投資</option><option>その他</option></select>
+          <input id="bpPrice" inputmode="numeric" maxlength="12" placeholder="購入額（円）" aria-label="購入額（円）">
+        </div>
+        <div id="bpResult" aria-live="polite"></div>
+        <p>試算のみ。家計簿には記録されません。</p>
+      </div>
+      <details><summary>予算と集計方法を調整</summary>
+        <p>金額はすべて円。設定はこの端末に保存します。</p>
+        <div id="bpFields"></div>
+        <p>自己投資は「仕事」「勉強」を合算。メールにない支払いは下で加算できます。補正は項目別の表示だけに反映します。</p>
+        <div id="bpExtras"></div>
+        <button type="button" id="bpSave">設定を保存</button>
+        <p id="bpMsg" role="status"></p>
+        <p>生活費の残りは月予算から今日までの全支出と明日以降の固定費を引いた額です。旅行目標を守るための追加枠は上の「今日の予算」で確認してください。</p>
+        <p>月末予測はシートの予定残高から、残りの日数分の変動費を今月の実績ペースに置き換えます。固定費欄に含まれる日々の予算は初期値3,600円です。シートの設定に合わせて変更してください。</p>
+        <p>遅れは、購入で増える旅行目標の不足額を、月の貯金額÷30で取り戻す日数です。購入額は予定外の支出として扱います。</p>
+      </details>
     </section>
 
     <div class="section-title"><h2>メール用を操作</h2><span>スプレッドシートと同期</span></div>
@@ -393,7 +438,7 @@
   </div>
 
   <script>
-    const APP_SHELL_VERSION = 52;
+    const APP_SHELL_VERSION = 53;
     // GitHub Pages上のホーム画面アプリとして開いた場合は、google.script.runの代わりにJSON APIを呼ぶ。
     // Google版（HtmlService）では本物のgoogle.script.runがあるため、この切替は使われない。
     const IS_STANDALONE_SITE = !(window.google && window.google.script && window.google.script.run);
@@ -531,6 +576,124 @@
     const deferredPanels = new Map();
     const submittedCardEdits = new Map();
     let pressedTarget = null;
+    const budgetPanel = (() => {
+      const names = ['食費','交際費','自己投資'];
+      const labels = ['月の支出上限', ...names, '月の貯金ペース','日々の予算／日'];
+      const defaults = [277550,45000,20000,35000,50000,3600];
+      const key = 'tabichokin-budgets-v1';
+      let limits, extra, date, data, daily, totals, remaining, forecast, sequence=0;
+      const money = n => yen(n)+'円';
+      const left = n => n<0 ? '<span class="over">'+money(-n)+' 超過</span>' : '残り '+money(n);
+      function fields(id, titles, values) {
+        el(id).innerHTML = titles.map((t,i)=>'<label class="bpRow">'+t+'<input inputmode="numeric" maxlength="10" value="'+Number(values[i])+'"></label>').join('');
+      }
+      function setup() {
+        const saved=readStore(key,{});
+        limits=saved.limits || defaults;
+        extra=saved.month===date.slice(0,7) ? saved.extra : [0,0,0];
+        fields('bpFields',labels,limits);
+        fields('bpExtras',names.map(n=>n+'の追加額'),extra);
+      }
+      el('bpSave').onclick=()=>{
+        const values=Array.from(el('bp').querySelectorAll('details input'),readMoneyInput);
+        if(!date || values.some(n=>!Number.isFinite(n)) || !values[0])
+          return el('bpMsg').textContent='月の支出上限は1円以上、各欄は0以上の整数で入力してください。';
+        limits=values.slice(0,6);extra=values.slice(6);
+        try {
+          localStorage.setItem(key,JSON.stringify({month:date.slice(0,7),limits,extra}));
+          el('bpMsg').textContent='保存しました。';
+        } catch {el('bpMsg').textContent='端末に保存できません。今回のみ反映します。'}
+        draw();
+      };
+      function draw() {
+        remaining=forecast=null;
+        const alerts=[];
+        if(daily) {
+          const {spent,variable,future,count,days}=daily;
+          const reserve=future.reduce((s,d)=>s+Math.max(0,Number(d.fixedExpense||0)-limits[5]),0);
+          remaining=limits[0]-spent-reserve;
+          const baseline=data.summary.monthComparison?.forecastBalance;
+          const avg=variable/count;
+          if(Number.isFinite(baseline)) forecast=Math.round(baseline+future.reduce((s,d)=>s+Math.min(limits[5],Number(d.fixedExpense||0))+Number(d.variableExpense||0),0)-avg*days);
+          el('bpTotal').innerHTML='生活費の残り（固定費を確保後）<strong>'+left(remaining).replace('残り ','')+'</strong><p>月予算 '+money(limits[0])+' ・ 支出済み '+money(spent)+'<br>今後の固定費 '+money(reserve)+'</p><div class="bpRow">今のペースでの月末残高<b>'+(forecast===null?'集計待ち':money(forecast))+'</b></div><p>変動費の平均 '+money(Math.round(avg))+'／日 × 残り'+days+'日</p>';
+          if(remaining<0) alerts.push('月予算を'+money(-remaining)+'超過');
+          else if(avg*days>remaining) alerts.push('今のペースでは月予算を'+money(Math.ceil(avg*days-remaining))+'超える見込み');
+          if(forecast!==null && forecast<0) alerts.push('月末に'+money(-forecast)+'不足する見込み');
+        }
+        el('bpBars').innerHTML=names.map((name,i)=>{
+          if(!totals)return '';
+          const used=totals[i]+extra[i], cap=limits[i+1], rest=cap-used;
+          if(rest<0) alerts.push(name+'が'+money(-rest)+'超過');
+          return '<div class="bpRow"><b>'+name+'</b><b>'+left(rest)+'</b></div><p>'+money(used)+' / '+money(cap)+'</p><progress aria-label="'+name+'" style="--bar:'+(rest<0?'#cf533c':'#327756')+'" max="'+(cap||1)+'" value="'+used+'"></progress>';
+        }).join('');
+        el('bpWarn').textContent=alerts.join('。');
+        trial();
+      }
+      function trial(){
+        const input=el('bpPrice'), cost=readMoneyInput(input), i=el('bpKind').selectedIndex;
+        const out=el('bpResult');
+        if(!input.value.trim())return out.textContent='購入後の残額と旅行貯金への影響を確認できます。';
+        if(!data || !(cost>0))return out.textContent='購入額を1〜8桁の正の整数で入力してください。';
+        const lines=[];
+        if(remaining!==null)lines.push('生活費　'+left(remaining-cost));
+        if(totals && i<3)lines.push(names[i]+'　'+left(limits[i+1]-totals[i]-extra[i]-cost));
+        if(forecast!==null)lines.push('購入後の月末残高　'+money(forecast-cost));
+        const margin=data.monthEnd.shortfall>0 ? 0 : data.monthEnd.totalSpendable;
+        if(Number.isFinite(margin)){
+          const loss=Math.max(0,cost-Math.max(0,margin));
+          lines.push(!loss?'旅行目標への遅れなし':limits[4]?'旅行目標の遅れ　約'+yen(Math.ceil(loss*30/limits[4]))+'日':'貯金ペースが0円のため日数を計算できません');
+          if(loss)lines.push('追加で必要な貯金　'+money(loss));
+        }else lines.push('旅行目標のデータ待ち');
+        out.innerHTML=lines.join('<br>');
+      }
+      el('bpPrice').oninput=el('bpKind').onchange=trial;
+      return async (snapshot)=>{
+        const id=++sequence, next=snapshot.summary.sourceDate;
+        if(!/^\d{4}-\d\d-\d\d$/.test(next))return;
+        data=snapshot;
+        if(date?.slice(0,7)!==next.slice(0,7)){date=next;setup();}
+        date=next;
+        const month=date.slice(0,7), count=Number(date.slice(8));
+        daily=totals=null;
+        el('bpDate').textContent=prettyDate(date)+'時点';
+        el('bpTotal').textContent='日別の支出を確認中…';
+        el('bpSource').textContent='メール明細を集計中…';
+        draw();
+        requestSavingsData('getSavingsMonthDetail',month).then(result=>{
+          if(id!==sequence)return;
+          const rows=result.days.filter(d=>d.date.startsWith(month+'-'));
+          const past=rows.filter(d=>d.date<=date),future=rows.filter(d=>d.date>date);
+          if(past.length!==count || rows.length!==new Date(Date.UTC(+month.slice(0,4),+month.slice(5),0)).getUTCDate())throw Error();
+          const sum=k=>past.reduce((s,d)=>s+Number(d[k]||0),0);
+          daily={spent:sum('expense'),variable:sum('variableExpense'),future,count,days:future.length};
+          draw();
+        }).catch(()=>{if(id===sequence)el('bpTotal').textContent='日別データを取得できません。上の更新ボタンで再試行してください。'});
+        try {
+          const sums=[0,0,0], seen=new Set();
+          let more=true, missing=0, matched=0;
+          for(let page=1;more && page<=20;page++){
+            const batch=await requestSavingsData('getSavingsMailPage',page);
+            if(id!==sequence)return;
+            for(const r of batch.rows){
+              if(r.cancelled || r.cashflow!=='支出' || !r.date?.startsWith(month+'-') || r.date>date || (r.key && seen.has(r.key)))continue;
+              if(r.key)seen.add(r.key);
+              const item=r.item||r.suggestedItem;
+              const category=item==='固定費'?r.fixedCategory:item;
+              if(!category || r.needsAmount || !(+r.amount>0)){missing++;continue;}
+              const i=['仕事','勉強','事業投資','書籍','自己投資'].includes(category)?2:names.indexOf(category);
+              if(i>=0){sums[i]+=Number(r.amount);matched++;}
+            }
+            more=batch.hasMore && !batch.rows.some(r=>r.date && r.date.slice(0,7)<month);
+          }
+          if(more)throw Error();
+          totals=sums;
+          el('bpSource').textContent='項目別はメール明細の該当分 '+matched+'件＋手動追加分。自動分類を含みます。'+(missing?'未分類・金額不明 '+missing+'件を除外。':'')+'月全体はシートの日別集計です。';
+          draw();
+        } catch {
+          if(id===sequence)el('bpSource').textContent='明細を集計できません。更新して再試行してください。';
+        }
+      };
+    })();
     function panelRoot(id) { return id === 'summary' ? document.querySelector('.app') : el(id); }
     function panelIsEditing(id) {
       const root = panelRoot(id);
@@ -890,6 +1053,7 @@
       // 残高APIには表示中の固定費インデックスがない。一覧DOMと一緒に保持する。
       if (previousRulesView) currentData.rulesView = previousRulesView;
       if (options?.cached && currentData.rules) renderRules(currentData.rules);
+      if (!options?.cached) budgetPanel(data);
       const s = data.summary;
       el('prepared').textContent = yen(s.currentBalance);
       const comparison = s.monthComparison;
